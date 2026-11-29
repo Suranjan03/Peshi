@@ -1,0 +1,12 @@
+{
+  "name": "peshi",
+  "version": "0.1.0",
+  "description": "Voice-first court case updates for families of undertrial prisoners in India",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
