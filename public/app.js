@@ -1,0 +1,425 @@
+'use strict';
+// Peshi voice flow. Browser speech recognition (hi-IN) + speech synthesis, no keys needed.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const CONFIDENCE_FLOOR = 0.6;
+  const SILENCE_MS = 6000;
+
+  const SAY = {
+    greet: 'नमस्ते, मैं पेशी हूँ। जिनके केस के बारे में जानना है, उनका नाम, पिता का नाम और थाना बताइए।',
+    unclear: 'आवाज़ साफ़ नहीं आई। फ़ोन थोड़ा पास लाकर दोबारा बोलिए।',
+    listening: 'मैं सुन रही हूँ, बोलिए।',
+    goodbye: 'जब चाहें, माइक दबाकर फिर बोलिए।',
+    calm: 'घबराइए मत, मैं धीरे-धीरे बताऊँगी।',
+    confirmAgain: 'हाँ या नहीं बोलिए। क्या यही केस है?',
+    whatWrong: 'क्या गलत है: नाम, पिता का नाम, या थाना?',
+    notFound: 'यह केस नहीं मिला। मुफ़्त कानूनी मदद के लिए 15100 पर कॉल करें। क्या दोबारा खोजें?',
+    askMore: 'और कुछ पूछना हो तो बोलिए। जैसे, अगली तारीख कब है?',
+    needCase: 'कॉल पाने के लिए पहले अपना केस ढूंढ़िए और पक्का कीजिए।',
+    noMic: 'माइक की अनुमति नहीं मिली। ब्राउज़र में माइक की अनुमति दीजिए, या नीचे लिखकर बताइए।',
+    noService: 'आवाज़ पहचानने की सेवा अभी नहीं मिल रही। नीचे लिखकर बताइए।'
+  };
+  const ASK = {
+    prisoner: 'जिनका केस है, उनका नाम क्या है?',
+    father: 'उनके पिता का नाम क्या है?',
+    station: 'किस थाने की पुलिस ले गई थी?',
+    month: 'उन्हें किस महीने पुलिस ले गई थी?',
+    jail: 'वे किस जेल में हैं?'
+  };
+  const ORDER = ['prisoner', 'father', 'station', 'month'];
+  const COUNT = { 2: 'दो', 3: 'तीन', 4: 'चार' };
+
+  const SAMPLES = [
+    ['मेरा बेटा राजू, रमेश का लड़का, कोतवाली वाले मार्च में ले गए, लखनऊ जेल में है', 'Full description: my son Raju, Ramesh’s son, taken by Kotwali police in March'],
+    ['मेरा बेटा राजू', 'Name only: Peshi finds two Rajus and asks a separating question'],
+    ['मार्च', 'Answer to “which month?”'],
+    ['हमार लइका सुनील, अमीनाबाद थाना', 'Awadhi: my boy Sunil, Aminabad police station'],
+    ['हाँ जी', 'Yes, confirm the case'],
+    ['नहीं, थाना गलत है', 'No, the police station is wrong'],
+    ['चार्ज शीट का मतलब क्या है?', 'What does charge sheet mean?'],
+    ['bail mil gayi kya?', 'Hinglish: has bail been granted?'],
+    ['कब छूटेगा?', 'When will he be released? (Peshi will not predict)'],
+    ['कुछ समझ नहीं आ रहा', 'I can’t understand anything (distress: Peshi slows down)']
+  ];
+
+  const S = {
+    active: false, phase: 'idle', fields: {}, asking: null, caseId: null, update: null,
+    lowConf: 0, silence: 0, misses: 0, rate: 0.9, rec: null, listening: false, timer: null, lastHeard: ''
+  };
+
+  // ---------- helpers ----------
+  async function api(path, body) {
+    const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return res.json();
+  }
+
+  function setMic(state) {
+    const mic = $('micBtn');
+    mic.classList.toggle('listening', state === 'listening');
+    mic.classList.toggle('speaking', state === 'speaking');
+    $('micState').textContent = { listening: 'सुन रही हूँ…', speaking: 'बोल रही हूँ…', idle: 'माइक दबाइए' }[state];
+  }
+
+  function showHeard(text) { const h = $('heard'); h.hidden = false; h.textContent = text; }
+
+  function showChips(options) {
+    const box = $('chips');
+    box.innerHTML = '';
+    for (const opt of options) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = opt;
+      b.addEventListener('click', () => { hideChips(); showHeard(`आपने चुना: ${opt}`); handle(opt, 1); });
+      box.appendChild(b);
+    }
+    box.hidden = options.length === 0;
+  }
+  function hideChips() { $('chips').hidden = true; $('chips').innerHTML = ''; }
+
+  // ---------- speaking ----------
+  let voice = null;
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const hindi = speechSynthesis.getVoices().filter(v => /^hi[-_]/i.test(v.lang));
+    voice = hindi.find(v => /female|lekha|kalpana|swara|google/i.test(v.name)) || hindi[0] || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+  function say(text) {
+    $('spoken').textContent = text;
+    stopListening();
+    if (!('speechSynthesis' in window)) return Promise.resolve();
+    const parts = text.split(/(?<=[।?!])\s+/).filter(Boolean);
+    setMic('speaking');
+    speechSynthesis.cancel();
+    return new Promise((resolve) => {
+      let i = 0;
+      const next = () => {
+        if (i >= parts.length) { setMic('idle'); return resolve(); }
+        const part = parts[i++];
+        const u = new SpeechSynthesisUtterance(part);
+        u.lang = 'hi-IN'; u.rate = S.rate; if (voice) u.voice = voice;
+        let done = false;
+        const finish = () => { if (!done) { done = true; clearTimeout(guard); next(); } };
+        // Some browsers never fire onend; never let the flow hang on that.
+        const guard = setTimeout(finish, 2500 + part.length * 110 / S.rate);
+        u.onend = finish; u.onerror = finish;
+        speechSynthesis.speak(u);
+      };
+      next();
+    });
+  }
+
+  // ---------- listening ----------
+  function stopListening() {
+    clearTimeout(S.timer);
+    S.listening = false;
+    if (S.rec) { try { S.rec.abort(); } catch { /* already stopped */ } S.rec = null; }
+  }
+
+  function listen() {
+    if (!S.active) return;
+    if (!SR) {
+      setMic('idle');
+      $('micState').textContent = 'यह ब्राउज़र आवाज़ नहीं पहचानता';
+      document.querySelector('details.type').open = true;
+      return;
+    }
+    stopListening();
+    const rec = new SR();
+    rec.lang = 'hi-IN'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    let gotFinal = false, heardSomething = false;
+
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) {
+          gotFinal = true; S.listening = false; clearTimeout(S.timer);
+          showHeard(`आपने कहा: ${r[0].transcript}`);
+          handle(r[0].transcript, r[0].confidence);
+        } else interim += r[0].transcript;
+      }
+      if (interim) { heardSomething = true; S.lastHeard = interim; clearTimeout(S.timer); showHeard(interim + '…'); }
+    };
+    rec.onerror = async (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { S.listening = false; await say(SAY.noMic); document.querySelector('details.type').open = true; }
+      else if (e.error === 'network') { S.listening = false; await say(SAY.noService); document.querySelector('details.type').open = true; }
+    };
+    rec.onend = () => {
+      const wasListening = S.listening;
+      S.listening = false; S.rec = null; clearTimeout(S.timer);
+      if (!wasListening || gotFinal) return;
+      if (heardSomething) onLowConfidence(S.lastHeard); else onSilence();
+    };
+
+    S.timer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, SILENCE_MS);
+    try { rec.start(); S.rec = rec; S.listening = true; setMic('listening'); }
+    catch { setMic('idle'); }
+  }
+
+  // ---------- what went wrong ----------
+  async function onSilence() {
+    if (!S.active) return;
+    S.silence++;
+    if (S.silence < 3) { await say(SAY.listening); return listen(); }
+    S.silence = 0; S.active = false;
+    await say(SAY.goodbye);
+    setMic('idle');
+  }
+
+  async function onLowConfidence(text) {
+    S.lowConf++;
+    if (S.lowConf < 2) { await say(SAY.unclear); return listen(); }
+    S.lowConf = 0;
+    const options = await choicesFor(text);
+    if (options.length) {
+      showChips(options);
+      await say(`आवाज़ फिर साफ़ नहीं आई। नीचे बटन दबा सकती हैं: ${options.join(', ')}। या फिर से बोलिए।`);
+    } else {
+      await say(SAY.unclear + ' ' + (ASK[S.asking] || ''));
+    }
+    listen();
+  }
+
+  async function choicesFor(text) {
+    if (['confirm', 'retry', 'call'].includes(S.phase)) return ['हाँ', 'नहीं'];
+    if (S.phase === 'correct') return ['नाम', 'पिता का नाम', 'थाना'];
+    if (S.phase === 'qa') return ['अगली तारीख कब है?', 'ज़मानत का क्या हुआ?', 'अब क्या करना है?'];
+    if (['prisoner', 'father', 'station'].includes(S.asking)) {
+      const u = await api('/api/understand', { text: text || '', suggestFor: S.asking });
+      return (u.suggestions || []).map(s => s.canonical);
+    }
+    return [];
+  }
+
+  // ---------- main dispatcher ----------
+  async function handle(text, confidence = 1) {
+    text = String(text || '').trim();
+    if (!S.active) { S.active = true; if (S.phase === 'idle') { S.phase = 'collect'; S.asking = 'prisoner'; } }
+    if (!text) return onSilence();
+    S.silence = 0; S.lastHeard = text;
+    // Chrome reports 0 when it has no score; only a real low score counts as unclear.
+    if (confidence > 0 && confidence < CONFIDENCE_FLOOR) return onLowConfidence(text);
+    S.lowConf = 0; hideChips();
+
+    const suggestFor = S.phase === 'collect' && ['prisoner', 'father', 'station'].includes(S.asking) ? S.asking : null;
+    const u = await api('/api/understand', { text, suggestFor });
+
+    if (u.distress) {
+      S.rate = 0.8; await say(SAY.calm);
+      // "कुछ समझ नहीं आ रहा" contains "नहीं" but is not an answer to a yes/no question.
+      u.yesNo = null; u.fieldChoice = null;
+    }
+
+    switch (S.phase) {
+      case 'confirm': return onConfirm(u);
+      case 'correct': return onCorrect(u);
+      case 'retry': return onRetry(u);
+      case 'qa': return onQuestion(u, text);
+      case 'call': return onCallReply(u);
+      default: return onCollect(u, text);
+    }
+  }
+
+  async function onCollect(u) {
+    const found = Object.keys(u.fields || {});
+    if (found.length === 0) {
+      S.misses++;
+      const field = S.asking || 'prisoner';
+      if (S.misses >= 2 && u.suggestions && u.suggestions.length) {
+        const names = u.suggestions.map(s => s.canonical);
+        showChips(names);
+        await say(`क्या आपका मतलब ${names.join(' या ')} है? बटन दबाइए या फिर से बोलिए।`);
+        return listen();
+      }
+      await say(u.distress ? ASK[field] : `मुझे समझ नहीं आया। ${ASK[field]}`);
+      return listen();
+    }
+    S.misses = 0;
+    Object.assign(S.fields, u.fields);
+    return nextStep();
+  }
+
+  async function nextStep() {
+    const m = await api('/api/match', { fields: S.fields });
+    if (m.status === 'one') {
+      S.caseId = m.caseId; S.phase = 'confirm';
+      showChips(['हाँ', 'नहीं']);
+      await say(`${m.readback} क्या यही केस है?`);
+      return listen();
+    }
+    if (m.status === 'many') {
+      S.phase = 'collect'; S.asking = m.ask;
+      await say(`इस नाम से ${COUNT[m.count] || m.count} केस मिल रहे हैं। ${ASK[m.ask]}`);
+      return listen();
+    }
+    if (m.status === 'need') {
+      S.phase = 'collect';
+      S.asking = ORDER.find(f => !S.fields[f]) || m.missing;
+      await say(ASK[S.asking]);
+      return listen();
+    }
+    S.phase = 'retry';
+    showChips(['हाँ', 'नहीं']);
+    await say(SAY.notFound);
+    return listen();
+  }
+
+  async function onConfirm(u) {
+    if (u.yesNo === 'yes') {
+      hideChips();
+      S.phase = 'qa';
+      const upd = await api('/api/case', { caseId: S.caseId, confirmed: true });
+      S.update = upd;
+      renderCase(upd.card);
+      await say(upd.lines.join(' '));
+      await say(SAY.askMore);
+      return listen();
+    }
+    if (u.yesNo === 'no') {
+      S.phase = 'correct';
+      showChips(['नाम', 'पिता का नाम', 'थाना']);
+      // "नहीं, थाना गलत है" already says which part is wrong.
+      if (u.fieldChoice) return onCorrect(u);
+      await say(SAY.whatWrong);
+      return listen();
+    }
+    showChips(['हाँ', 'नहीं']);
+    await say(SAY.confirmAgain);
+    return listen();
+  }
+
+  async function onCorrect(u) {
+    const field = u.fieldChoice;
+    if (!field) { await say(SAY.whatWrong); return listen(); }
+    hideChips();
+    S.caseId = null;
+    delete S.fields[field];
+    if (u.fields && u.fields[field]) { S.fields[field] = u.fields[field]; return nextStep(); }
+    S.phase = 'collect'; S.asking = field;
+    await say(`ठीक है। ${ASK[field]}`);
+    return listen();
+  }
+
+  async function onRetry(u) {
+    hideChips();
+    if (u.yesNo === 'yes') { resetState(true); S.active = true; S.phase = 'collect'; S.asking = 'prisoner'; await say(SAY.greet); return listen(); }
+    if (u.yesNo === 'no') { S.active = false; await say('ठीक है। मदद के लिए 15100 पर कॉल करें।'); return setMic('idle'); }
+    await say('हाँ या नहीं बोलिए। क्या दोबारा खोजें?');
+    return listen();
+  }
+
+  async function onQuestion(u, text) {
+    if (u.intent === 'repeat' && S.update) { await say(S.update.lines.join(' ')); return listen(); }
+    const a = await api('/api/ask', { caseId: S.caseId, text });
+    await say(a.answer);
+    return listen();
+  }
+
+  // ---------- simulated hearing-update call ----------
+  function ring(times = 2) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return Promise.resolve();
+    const ctx = new Ctx();
+    for (let i = 0; i < times; i++) {
+      const t0 = ctx.currentTime + i * 2;
+      for (const f of [440, 480]) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; g.gain.value = 0.08;
+        o.connect(g).connect(ctx.destination);
+        o.start(t0); o.stop(t0 + 1);
+      }
+    }
+    return new Promise(r => setTimeout(() => { ctx.close(); r(); }, times * 2000));
+  }
+
+  async function simulateCall() {
+    S.active = true;
+    if (!S.caseId || !S.update) { await say(SAY.needCase); return listen(); }
+    stopListening(); hideChips();
+    $('micState').textContent = 'कॉल आ रहा है…';
+    await ring(2);
+    const upd = await api('/api/case', { caseId: S.caseId, confirmed: true });
+    S.update = upd; renderCase(upd.card);
+    await say(`नमस्ते, यह पेशी से कॉल है। ${upd.card.prisoner} के केस की खबर। ${upd.lines.join(' ')}`);
+    S.phase = 'call';
+    showChips(['हाँ', 'नहीं']);
+    await say('दोबारा सुनना है? हाँ बोलिए।');
+    return listen();
+  }
+
+  async function onCallReply(u) {
+    if (u.yesNo === 'yes') { await say(S.update.lines.join(' ')); await say('दोबारा सुनना है? हाँ बोलिए।'); return listen(); }
+    hideChips();
+    S.phase = 'qa';
+    await say(u.yesNo === 'no' ? 'ठीक है। कोई सवाल हो तो बोलिए।' : SAY.askMore);
+    return listen();
+  }
+
+  // ---------- screen ----------
+  function renderCase(card) {
+    $('caseCard').hidden = false;
+    $('cDate').textContent = card.nextDate;
+    $('cName').textContent = `${card.prisoner}, पिता ${card.father}`;
+    $('cCourt').textContent = card.court;
+    $('cBail').textContent = card.bail;
+    $('cSuretyRow').hidden = !card.surety;
+    $('cSurety').textContent = card.surety || '';
+    $('cAttend').textContent = card.mustAttend ? 'ज़रूरी है' : 'ज़रूरी नहीं';
+    $('cUpdated').textContent = `जानकारी ${card.updated} तक की`;
+  }
+
+  function resetState(keepVoice) {
+    stopListening();
+    if (!keepVoice && 'speechSynthesis' in window) speechSynthesis.cancel();
+    Object.assign(S, { active: false, phase: 'idle', fields: {}, asking: null, caseId: null, update: null, lowConf: 0, silence: 0, misses: 0, rate: 0.9 });
+    hideChips();
+    $('caseCard').hidden = true;
+    $('heard').hidden = true;
+    $('spoken').textContent = 'नमस्ते। शुरू करने के लिए नीचे लाल बटन दबाइए और बोलिए।';
+    setMic('idle');
+  }
+
+  async function start() {
+    S.active = true; S.phase = 'collect'; S.asking = 'prisoner';
+    await say(SAY.greet);
+    listen();
+  }
+
+  // ---------- wiring ----------
+  $('micBtn').addEventListener('click', () => {
+    if (S.listening) { stopListening(); setMic('idle'); return; }
+    if (S.phase === 'idle') return start();
+    S.active = true; S.silence = 0;
+    listen();
+  });
+  $('resetBtn').addEventListener('click', () => resetState(false));
+  $('callBtn').addEventListener('click', simulateCall);
+  $('typeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('typeInput').value.trim();
+    if (!v) return;
+    $('typeInput').value = '';
+    showHeard(`आपने लिखा: ${v}`);
+    handle(v, 1);
+  });
+
+  const list = $('samples');
+  for (const [hi, en] of SAMPLES) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = hi;
+    b.addEventListener('click', () => { showHeard(`आपने कहा: ${hi}`); handle(hi, 1); });
+    const small = document.createElement('small'); small.textContent = en;
+    li.append(b, small); list.appendChild(li);
+  }
+
+  api('/api/status').then((s) => {
+    const pill = $('aiStatus');
+    pill.textContent = s.ai ? 'AI उत्तर चालू' : 'AI key not set: built-in rules on';
+    pill.classList.toggle('on', Boolean(s.ai));
+  }).catch(() => { $('aiStatus').textContent = 'Server not reachable'; });
+
+  if (!SR) $('micState').textContent = 'आवाज़ के लिए Chrome या Edge खोलिए';
+})();
