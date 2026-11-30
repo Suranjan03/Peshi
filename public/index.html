@@ -2,40 +2,43 @@
 <html lang="hi">
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="light">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>पेशी · Peshi</title>
   <meta name="description" content="Peshi gives families of undertrial prisoners spoken court-case updates in their own language.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📜</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230B3B3C'/><rect width='4' height='32' fill='%23A3201C'/><text x='16' y='21' font-size='18' text-anchor='middle' fill='white' font-family='serif'>प</text></svg>">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <h1>पेशी</h1>
-      <p>केस की खबर, आपकी बोली में</p>
+  <header class="masthead">
+    <div class="masthead-top">
+      <p id="dateline" class="dateline"></p>
+      <p class="edition">लखनऊ · पटना</p>
     </div>
-    <span id="aiStatus" class="pill" title="Optional AI answers">…</span>
+    <h1 class="wordmark">पेशी</h1>
+    <p class="tagline">अदालत की ख़बर, आपकी बोली में</p>
   </header>
 
   <main>
-    <section class="file" aria-live="polite">
-      <p id="spoken" class="spoken">नमस्ते। शुरू करने के लिए नीचे लाल बटन दबाइए और बोलिए।</p>
-      <p id="heard" class="heard" hidden></p>
-    </section>
+    <article class="lead" aria-live="polite">
+      <p class="kicker">पेशी कहती है</p>
+      <p id="spoken" class="spoken">नीचे “बोलिए” दबाइए और अपनी बात कहिए। जिनका केस है, उनका नाम, पिता का नाम और थाना बताइए।</p>
+      <blockquote id="heard" class="heard" hidden></blockquote>
+      <div id="chips" class="chips" hidden></div>
+    </article>
 
-    <div id="chips" class="chips" hidden></div>
-
-    <section id="caseCard" class="case" hidden>
-      <div class="date">
-        <span class="label">अगली तारीख</span>
+    <section id="caseCard" class="docket" hidden>
+      <h2>केस का हाल</h2>
+      <div class="next">
+        <span>अगली तारीख</span>
         <strong id="cDate"></strong>
       </div>
       <dl>
         <div><dt>नाम</dt><dd id="cName"></dd></div>
-        <div><dt>कोर्ट</dt><dd id="cCourt"></dd></div>
+        <div><dt>अदालत</dt><dd id="cCourt"></dd></div>
         <div><dt>ज़मानत</dt><dd id="cBail"></dd></div>
         <div id="cSuretyRow"><dt>श्योरिटी</dt><dd id="cSurety"></dd></div>
         <div><dt>परिवार का आना</dt><dd id="cAttend"></dd></div>
@@ -43,30 +46,31 @@
       <p class="updated" id="cUpdated"></p>
     </section>
 
-    <details class="help">
-      <summary>क्या बोलें? (What to say — for testers)</summary>
-      <ul id="samples"></ul>
-      <p class="note">Works best in Chrome or Edge on localhost or https. Speech is recognised in Hindi (hi-IN); Awadhi and Bhojpuri words are normalised by Peshi's own rules.</p>
-    </details>
-
-    <details class="type">
-      <summary>बोल नहीं पा रहे? लिखकर बताइए</summary>
-      <form id="typeForm" autocomplete="off">
-        <input id="typeInput" type="text" placeholder="जैसे: मेरा बेटा राजू, रमेश का लड़का" aria-label="Type instead of speaking">
-        <button type="submit">भेजें</button>
-      </form>
-    </details>
+    <section class="aside">
+      <details class="help">
+        <summary>क्या बोलें? <span lang="en">Sample phrases for testers</span></summary>
+        <ul id="samples"></ul>
+        <p class="note" lang="en">Use Chrome or Edge on localhost or https. Speech is recognised in Hindi (hi-IN); Awadhi and Bhojpuri words are normalised by Peshi’s own rules.</p>
+      </details>
+      <details class="type">
+        <summary>बोल नहीं पा रहे? लिखकर बताइए</summary>
+        <form id="typeForm" autocomplete="off">
+          <input id="typeInput" type="text" placeholder="जैसे: मेरा बेटा राजू, रमेश का लड़का" aria-label="Type instead of speaking">
+          <button type="submit">भेजें</button>
+        </form>
+      </details>
+      <p class="colophon"><span>मुफ़्त कानूनी मदद: 15100</span> <span id="aiStatus" lang="en"></span> <span id="voiceStatus" lang="en"></span></p>
+    </section>
   </main>
 
   <footer class="dock">
-    <button id="callBtn" class="call" type="button">सुनवाई का कॉल सुनें</button>
-    <div class="micwrap">
-      <button id="micBtn" class="mic" type="button" aria-label="बोलने के लिए दबाइए">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
-      </button>
-      <span id="micState" class="micstate">माइक दबाइए</span>
-    </div>
-    <button id="resetBtn" class="reset" type="button">नया केस</button>
+    <button id="resetBtn" class="textbtn" type="button">नया केस</button>
+    <button id="micBtn" class="speak" type="button" aria-label="बोलने के लिए दबाइए">
+      <span class="levels" aria-hidden="true"><i></i><i></i><i></i></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+      <span id="micState">बोलिए</span>
+    </button>
+    <button id="callBtn" class="textbtn" type="button">सुनवाई का कॉल</button>
   </footer>
 
   <script src="/app.js"></script>

@@ -58,7 +58,7 @@
     const mic = $('micBtn');
     mic.classList.toggle('listening', state === 'listening');
     mic.classList.toggle('speaking', state === 'speaking');
-    $('micState').textContent = { listening: 'सुन रही हूँ…', speaking: 'बोल रही हूँ…', idle: 'माइक दबाइए' }[state];
+    $('micState').textContent = { listening: 'सुन रही हूँ…', speaking: 'बोल रही हूँ…', idle: 'बोलिए' }[state];
   }
 
   function showHeard(text) { const h = $('heard'); h.hidden = false; h.textContent = text; }
@@ -77,33 +77,76 @@
   function hideChips() { $('chips').hidden = true; $('chips').innerHTML = ''; }
 
   // ---------- speaking ----------
-  let voice = null;
+  let voice = null, ownCancel = false, sayTurn = 0;
+  const live = [];            // Chrome drops utterances that get garbage-collected mid-speech
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
-    const hindi = speechSynthesis.getVoices().filter(v => /^hi[-_]/i.test(v.lang));
-    voice = hindi.find(v => /female|lekha|kalpana|swara|google/i.test(v.name)) || hindi[0] || null;
+    const all = speechSynthesis.getVoices();
+    const hindi = all.filter(v => /^hi([-_]|$)/i.test(v.lang));
+    voice = hindi.find(v => /google|swara|kalpana|lekha|female/i.test(v.name)) || hindi[0] || null;
+    const note = $('voiceStatus');
+    if (note && all.length) note.textContent = voice ? `Voice: ${voice.name}` : 'No Hindi voice found on this device';
   }
-  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  if ('speechSynthesis' in window) {
+    pickVoice();
+    speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
 
-  function say(text) {
+  // Voices load late in Chrome; wait up to 1.5 s the first time.
+  function voicesReady() {
+    return new Promise((resolve) => {
+      if (speechSynthesis.getVoices().length) return resolve();
+      const t = setTimeout(resolve, 1500);
+      speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); resolve(); }, { once: true });
+    });
+  }
+
+  async function say(text) {
     $('spoken').textContent = text;
     stopListening();
-    if (!('speechSynthesis' in window)) return Promise.resolve();
+    if (!('speechSynthesis' in window)) return;
+    await voicesReady();
+    if (!voice) pickVoice();
+    // Calling cancel() right before speak() makes Chrome drop the new speech, so only cancel when busy, then pause briefly.
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      ownCancel = true;
+      speechSynthesis.cancel();
+      await new Promise(r => setTimeout(r, 120));
+    }
+    ownCancel = false;
+    const myTurn = ++sayTurn;
+    S.speaking = true;
+    speechSynthesis.resume();  // Chrome can get stuck in a paused state
     const parts = text.split(/(?<=[।?!])\s+/).filter(Boolean);
     setMic('speaking');
-    speechSynthesis.cancel();
-    return new Promise((resolve) => {
+    await new Promise((resolve) => {
       let i = 0;
       const next = () => {
-        if (i >= parts.length) { setMic('idle'); return resolve(); }
+        if (myTurn !== sayTurn) return resolve();          // a newer reply took over
+        if (i >= parts.length) { live.length = 0; S.speaking = false; setMic('idle'); return resolve(); }
         const part = parts[i++];
+        speakPart(part, 0);
+      };
+      const speakPart = (part, attempt) => {
         const u = new SpeechSynthesisUtterance(part);
-        u.lang = 'hi-IN'; u.rate = S.rate; if (voice) u.voice = voice;
+        live.push(u);
+        u.lang = voice ? voice.lang : 'hi-IN'; u.rate = S.rate; u.volume = 1;
+        if (voice) u.voice = voice;
         let done = false;
         const finish = () => { if (!done) { done = true; clearTimeout(guard); next(); } };
         // Some browsers never fire onend; never let the flow hang on that.
         const guard = setTimeout(finish, 2500 + part.length * 110 / S.rate);
-        u.onend = finish; u.onerror = finish;
+        u.onend = finish;
+        u.onerror = (e) => {
+          // "interrupted" that we did not cause: say the same sentence once more instead of skipping it.
+          if ((e.error === 'interrupted' || e.error === 'canceled') && !ownCancel && attempt < 1 && myTurn === sayTurn) {
+            done = true; clearTimeout(guard);
+            setTimeout(() => speakPart(part, attempt + 1), 150);
+            return;
+          }
+          if (e.error !== 'interrupted' && e.error !== 'canceled') console.warn('Speech error:', e.error);
+          finish();
+        };
         speechSynthesis.speak(u);
       };
       next();
@@ -119,9 +162,10 @@
 
   function listen() {
     if (!S.active) return;
+    if (S.speaking) return;            // never open the mic while Peshi is talking (it would hear itself)
     if (!SR) {
       setMic('idle');
-      $('micState').textContent = 'यह ब्राउज़र आवाज़ नहीं पहचानता';
+      $('micState').textContent = 'लिखकर बताइए';
       document.querySelector('details.type').open = true;
       return;
     }
@@ -372,12 +416,12 @@
 
   function resetState(keepVoice) {
     stopListening();
-    if (!keepVoice && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if (!keepVoice && 'speechSynthesis' in window) { ownCancel = true; sayTurn++; speechSynthesis.cancel(); S.speaking = false; }
     Object.assign(S, { active: false, phase: 'idle', fields: {}, asking: null, caseId: null, update: null, lowConf: 0, silence: 0, misses: 0, rate: 0.9 });
     hideChips();
     $('caseCard').hidden = true;
     $('heard').hidden = true;
-    $('spoken').textContent = 'नमस्ते। शुरू करने के लिए नीचे लाल बटन दबाइए और बोलिए।';
+    $('spoken').textContent = 'नीचे “बोलिए” दबाइए और अपनी बात कहिए। जिनका केस है, उनका नाम, पिता का नाम और थाना बताइए।';
     setMic('idle');
   }
 
@@ -389,6 +433,11 @@
 
   // ---------- wiring ----------
   $('micBtn').addEventListener('click', () => {
+    if (S.speaking) {
+      ownCancel = true; sayTurn++; speechSynthesis.cancel(); S.speaking = false;
+      S.active = true; S.silence = 0;
+      return setTimeout(listen, 150);
+    }
     if (S.listening) { stopListening(); setMic('idle'); return; }
     if (S.phase === 'idle') return start();
     S.active = true; S.silence = 0;
@@ -416,10 +465,13 @@
   }
 
   api('/api/status').then((s) => {
-    const pill = $('aiStatus');
-    pill.textContent = s.ai ? 'AI उत्तर चालू' : 'AI key not set: built-in rules on';
-    pill.classList.toggle('on', Boolean(s.ai));
+    $('aiStatus').textContent = s.ai ? 'AI answers on' : 'AI key not set: built-in rules on';
   }).catch(() => { $('aiStatus').textContent = 'Server not reachable'; });
 
-  if (!SR) $('micState').textContent = 'आवाज़ के लिए Chrome या Edge खोलिए';
+  if (!SR) $('micState').textContent = 'Chrome खोलिए';
+
+  // Dateline in Hindi, like the top of a newspaper page.
+  try {
+    $('dateline').textContent = new Date().toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  } catch { /* older browsers: leave it empty */ }
 })();
