@@ -101,6 +101,17 @@
     });
   }
 
+  // Some voices read punctuation aloud ("question mark", "comma"). Speak clean sentences instead:
+  // split at sentence ends (the split gives the pause), strip every other symbol, and read the
+  // helpline digit by digit the way people say phone numbers.
+  function speakable(text) {
+    return String(text)
+      .replace(/15100/g, '1 5 1 0 0')
+      .split(/[।|?!\n]+/)
+      .map(chunk => chunk.replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+  }
+
   async function say(text) {
     $('spoken').textContent = text;
     stopListening();
@@ -117,7 +128,7 @@
     const myTurn = ++sayTurn;
     S.speaking = true;
     speechSynthesis.resume();  // Chrome can get stuck in a paused state
-    const parts = text.split(/(?<=[।?!])\s+/).filter(Boolean);
+    const parts = speakable(text);
     setMic('speaking');
     await new Promise((resolve) => {
       let i = 0;
