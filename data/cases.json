@@ -1,10 +1,44 @@
 [
   {
     "id": "LKO-2026-0311",
-    "prisonerName": { "hi": "राजू", "en": "Raju", "variants": ["rajoo", "raaju", "राजु"] },
-    "fatherName": { "hi": "रमेश", "en": "Ramesh", "variants": ["rames", "ramesha", "रमेसा", "रामेश"] },
-    "policeStation": { "hi": "कोतवाली", "en": "Kotwali", "variants": ["kotwaali", "kotvali", "कोतवल्ली"] },
-    "jail": { "hi": "लखनऊ ज़िला जेल", "en": "Lucknow District Jail", "variants": ["lucknow", "lakhnau", "लखनऊ", "लखनौ"] },
+    "prisonerName": {
+      "hi": "राजू",
+      "en": "Raju",
+      "variants": [
+        "rajoo",
+        "raaju",
+        "राजु"
+      ]
+    },
+    "fatherName": {
+      "hi": "रमेश",
+      "en": "Ramesh",
+      "variants": [
+        "rames",
+        "ramesha",
+        "रमेसा",
+        "रामेश"
+      ]
+    },
+    "policeStation": {
+      "hi": "कोतवाली",
+      "en": "Kotwali",
+      "variants": [
+        "kotwaali",
+        "kotvali",
+        "कोतवल्ली"
+      ]
+    },
+    "jail": {
+      "hi": "लखनऊ ज़िला जेल",
+      "en": "Lucknow District Jail",
+      "variants": [
+        "lucknow",
+        "lakhnau",
+        "लखनऊ",
+        "लखनौ"
+      ]
+    },
     "district": "Lucknow",
     "arrestMonth": 3,
     "court": "अपर सत्र न्यायाधीश, लखनऊ",
@@ -15,14 +49,51 @@
     "familyMustAttend": true,
     "lastHearingSummary": "पिछली तारीख पर जज ने ज़मानत दे दी।",
     "nextAction": "अब किसी व्यक्ति को पच्चीस हज़ार रुपये की श्योरिटी देनी होगी। मुफ़्त मदद के लिए ज़िला विधिक सेवा प्राधिकरण से संपर्क करें।",
-    "lastUpdatedAt": "2026-11-28"
+    "lastUpdatedAt": "2026-11-28",
+    "courtEn": "Additional Sessions Judge, Lucknow",
+    "lastHearingSummaryEn": "At the last hearing, the judge granted bail.",
+    "nextActionEn": "Now someone must stand surety for Rs 25,000. For free help, contact the District Legal Services Authority.",
+    "suretyEn": "Rs 25,000"
   },
   {
     "id": "LKO-2026-0604",
-    "prisonerName": { "hi": "राजू", "en": "Raju", "variants": ["rajoo", "raaju", "राजु"] },
-    "fatherName": { "hi": "सुरेश", "en": "Suresh", "variants": ["sures", "suresha", "सुरेस"] },
-    "policeStation": { "hi": "हज़रतगंज", "en": "Hazratganj", "variants": ["hajratganj", "hazratgunj", "हजरतगंज"] },
-    "jail": { "hi": "लखनऊ ज़िला जेल", "en": "Lucknow District Jail", "variants": ["lucknow", "lakhnau", "लखनऊ", "लखनौ"] },
+    "prisonerName": {
+      "hi": "राजू",
+      "en": "Raju",
+      "variants": [
+        "rajoo",
+        "raaju",
+        "राजु"
+      ]
+    },
+    "fatherName": {
+      "hi": "सुरेश",
+      "en": "Suresh",
+      "variants": [
+        "sures",
+        "suresha",
+        "सुरेस"
+      ]
+    },
+    "policeStation": {
+      "hi": "हज़रतगंज",
+      "en": "Hazratganj",
+      "variants": [
+        "hajratganj",
+        "hazratgunj",
+        "हजरतगंज"
+      ]
+    },
+    "jail": {
+      "hi": "लखनऊ ज़िला जेल",
+      "en": "Lucknow District Jail",
+      "variants": [
+        "lucknow",
+        "lakhnau",
+        "लखनऊ",
+        "लखनौ"
+      ]
+    },
     "district": "Lucknow",
     "arrestMonth": 6,
     "court": "मुख्य न्यायिक मजिस्ट्रेट, लखनऊ",
@@ -33,14 +104,51 @@
     "familyMustAttend": false,
     "lastHearingSummary": "पिछली तारीख पर ज़मानत की अर्ज़ी पर सुनवाई नहीं हो पाई और तारीख आगे बढ़ा दी गई।",
     "nextAction": "अभी आपको कुछ जमा नहीं करना है। वकील से पूछिए कि ज़मानत की अर्ज़ी अगली तारीख पर लगी है या नहीं।",
-    "lastUpdatedAt": "2026-11-27"
+    "lastUpdatedAt": "2026-11-27",
+    "courtEn": "Chief Judicial Magistrate, Lucknow",
+    "lastHearingSummaryEn": "At the last hearing, the bail application was not heard and the date was moved.",
+    "nextActionEn": "You do not need to deposit anything now. Ask the lawyer whether the bail application is listed for the next date.",
+    "suretyEn": null
   },
   {
     "id": "PAT-2026-0812",
-    "prisonerName": { "hi": "सलीम", "en": "Salim", "variants": ["saleem", "सलिम"] },
-    "fatherName": { "hi": "अनवर", "en": "Anwar", "variants": ["anvar", "अन्वर"] },
-    "policeStation": { "hi": "गांधी मैदान", "en": "Gandhi Maidan", "variants": ["gandhi maidan", "गाँधी मैदान", "gandhimaidan"] },
-    "jail": { "hi": "बेऊर जेल, पटना", "en": "Beur Jail Patna", "variants": ["beur", "beur jail", "patna", "बेउर", "बेऊर", "पटना"] },
+    "prisonerName": {
+      "hi": "सलीम",
+      "en": "Salim",
+      "variants": [
+        "saleem",
+        "सलिम"
+      ]
+    },
+    "fatherName": {
+      "hi": "अनवर",
+      "en": "Anwar",
+      "variants": [
+        "anvar",
+        "अन्वर"
+      ]
+    },
+    "policeStation": {
+      "hi": "गांधी मैदान",
+      "en": "Gandhi Maidan",
+      "variants": [
+        "gandhi maidan",
+        "गाँधी मैदान",
+        "gandhimaidan"
+      ]
+    },
+    "jail": {
+      "hi": "बेऊर जेल, पटना",
+      "en": "Beur Jail Patna",
+      "variants": [
+        "beur",
+        "beur jail",
+        "patna",
+        "बेउर",
+        "बेऊर",
+        "पटना"
+      ]
+    },
     "district": "Patna",
     "arrestMonth": 8,
     "court": "सत्र न्यायालय, पटना",
@@ -51,14 +159,50 @@
     "familyMustAttend": false,
     "lastHearingSummary": "पिछली तारीख पर पुलिस ने चार्ज शीट जमा कर दी, और कोर्ट ने ज़मानत नहीं दी।",
     "nextAction": "ज़मानत के लिए ऊपर की अदालत में अर्ज़ी दी जा सकती है। मुफ़्त वकील के लिए पंद्रह एक सौ, यानी 15100 पर कॉल करें।",
-    "lastUpdatedAt": "2026-11-26"
+    "lastUpdatedAt": "2026-11-26",
+    "courtEn": "Sessions Court, Patna",
+    "lastHearingSummaryEn": "At the last hearing, the police filed the charge sheet and the court refused bail.",
+    "nextActionEn": "Bail can be sought in a higher court. For a free lawyer, call 15100.",
+    "suretyEn": null
   },
   {
     "id": "PAT-2026-0507",
-    "prisonerName": { "hi": "मुन्ना", "en": "Munna", "variants": ["muna", "मुना"] },
-    "fatherName": { "hi": "रामदयाल", "en": "Ramdayal", "variants": ["ram dayal", "राम दयाल"] },
-    "policeStation": { "hi": "कंकड़बाग", "en": "Kankarbagh", "variants": ["kankarbag", "कंकरबाग"] },
-    "jail": { "hi": "बेऊर जेल, पटना", "en": "Beur Jail Patna", "variants": ["beur", "beur jail", "patna", "बेउर", "बेऊर", "पटना"] },
+    "prisonerName": {
+      "hi": "मुन्ना",
+      "en": "Munna",
+      "variants": [
+        "muna",
+        "मुना"
+      ]
+    },
+    "fatherName": {
+      "hi": "रामदयाल",
+      "en": "Ramdayal",
+      "variants": [
+        "ram dayal",
+        "राम दयाल"
+      ]
+    },
+    "policeStation": {
+      "hi": "कंकड़बाग",
+      "en": "Kankarbagh",
+      "variants": [
+        "kankarbag",
+        "कंकरबाग"
+      ]
+    },
+    "jail": {
+      "hi": "बेऊर जेल, पटना",
+      "en": "Beur Jail Patna",
+      "variants": [
+        "beur",
+        "beur jail",
+        "patna",
+        "बेउर",
+        "बेऊर",
+        "पटना"
+      ]
+    },
     "district": "Patna",
     "arrestMonth": 5,
     "court": "मुख्य न्यायिक मजिस्ट्रेट, पटना",
@@ -69,14 +213,49 @@
     "familyMustAttend": false,
     "lastHearingSummary": "पिछली तारीख पर जज साहब छुट्टी पर थे, इसलिए सुनवाई नहीं हुई।",
     "nextAction": "अभी कुछ करना नहीं है। इस तारीख पर परिवार का आना ज़रूरी नहीं है।",
-    "lastUpdatedAt": "2026-11-28"
+    "lastUpdatedAt": "2026-11-28",
+    "courtEn": "Chief Judicial Magistrate, Patna",
+    "lastHearingSummaryEn": "At the last hearing, the judge was on leave, so there was no hearing.",
+    "nextActionEn": "Nothing to do for now. The family does not need to attend this date.",
+    "suretyEn": null
   },
   {
     "id": "LKO-2026-0115",
-    "prisonerName": { "hi": "सुनील", "en": "Sunil", "variants": ["suneel", "सुनिल"] },
-    "fatherName": { "hi": "विजय", "en": "Vijay", "variants": ["vijai", "bijay", "बिजय"] },
-    "policeStation": { "hi": "अमीनाबाद", "en": "Aminabad", "variants": ["ameenabad", "अमिनाबाद"] },
-    "jail": { "hi": "लखनऊ ज़िला जेल", "en": "Lucknow District Jail", "variants": ["lucknow", "lakhnau", "लखनऊ", "लखनौ"] },
+    "prisonerName": {
+      "hi": "सुनील",
+      "en": "Sunil",
+      "variants": [
+        "suneel",
+        "सुनिल"
+      ]
+    },
+    "fatherName": {
+      "hi": "विजय",
+      "en": "Vijay",
+      "variants": [
+        "vijai",
+        "bijay",
+        "बिजय"
+      ]
+    },
+    "policeStation": {
+      "hi": "अमीनाबाद",
+      "en": "Aminabad",
+      "variants": [
+        "ameenabad",
+        "अमिनाबाद"
+      ]
+    },
+    "jail": {
+      "hi": "लखनऊ ज़िला जेल",
+      "en": "Lucknow District Jail",
+      "variants": [
+        "lucknow",
+        "lakhnau",
+        "लखनऊ",
+        "लखनौ"
+      ]
+    },
     "district": "Lucknow",
     "arrestMonth": 1,
     "court": "अपर सत्र न्यायाधीश, लखनऊ",
@@ -87,14 +266,52 @@
     "familyMustAttend": true,
     "lastHearingSummary": "जज ने तीन महीने पहले ज़मानत दे दी थी, लेकिन श्योरिटी की शर्त अभी पूरी नहीं हुई है, इसलिए रिहाई नहीं हुई।",
     "nextAction": "पचास हज़ार रुपये की श्योरिटी देने वाला व्यक्ति चाहिए। अगर इतना इंतज़ाम मुश्किल है, तो ज़िला विधिक सेवा प्राधिकरण से श्योरिटी की रकम कम करवाने में मदद मांगिए।",
-    "lastUpdatedAt": "2026-11-28"
+    "lastUpdatedAt": "2026-11-28",
+    "courtEn": "Additional Sessions Judge, Lucknow",
+    "lastHearingSummaryEn": "The judge granted bail three months ago, but the surety condition has not been met, so he has not been released.",
+    "nextActionEn": "Someone must stand surety for Rs 50,000. If that is hard to arrange, ask the District Legal Services Authority to help get the amount reduced.",
+    "suretyEn": "Rs 50,000"
   },
   {
     "id": "PAT-2026-1020",
-    "prisonerName": { "hi": "दीपक", "en": "Deepak", "variants": ["dipak", "दिपक"] },
-    "fatherName": { "hi": "मोहन", "en": "Mohan", "variants": ["mohun", "मोहान"] },
-    "policeStation": { "hi": "फुलवारी शरीफ़", "en": "Phulwari Sharif", "variants": ["phulwari", "fulwari sharif", "फुलवारी", "फुलवारी शरीफ"] },
-    "jail": { "hi": "बेऊर जेल, पटना", "en": "Beur Jail Patna", "variants": ["beur", "beur jail", "patna", "बेउर", "बेऊर", "पटना"] },
+    "prisonerName": {
+      "hi": "दीपक",
+      "en": "Deepak",
+      "variants": [
+        "dipak",
+        "दिपक"
+      ]
+    },
+    "fatherName": {
+      "hi": "मोहन",
+      "en": "Mohan",
+      "variants": [
+        "mohun",
+        "मोहान"
+      ]
+    },
+    "policeStation": {
+      "hi": "फुलवारी शरीफ़",
+      "en": "Phulwari Sharif",
+      "variants": [
+        "phulwari",
+        "fulwari sharif",
+        "फुलवारी",
+        "फुलवारी शरीफ"
+      ]
+    },
+    "jail": {
+      "hi": "बेऊर जेल, पटना",
+      "en": "Beur Jail Patna",
+      "variants": [
+        "beur",
+        "beur jail",
+        "patna",
+        "बेउर",
+        "बेऊर",
+        "पटना"
+      ]
+    },
     "district": "Patna",
     "arrestMonth": 10,
     "court": "सत्र न्यायालय, पटना",
@@ -105,6 +322,10 @@
     "familyMustAttend": false,
     "lastHearingSummary": "पिछली तारीख पर एक गवाह की गवाही हुई।",
     "nextAction": "अगली तारीख पर दूसरे गवाह की गवाही होगी। परिवार का आना ज़रूरी नहीं है।",
-    "lastUpdatedAt": "2026-11-25"
+    "lastUpdatedAt": "2026-11-25",
+    "courtEn": "Sessions Court, Patna",
+    "lastHearingSummaryEn": "At the last hearing, one witness gave evidence.",
+    "nextActionEn": "The next witness will be heard on the next date. The family does not need to attend.",
+    "suretyEn": null
   }
 ]

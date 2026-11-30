@@ -28,6 +28,7 @@ assert.ok(nlu.isDistressed('कुछ समझ नहीं आ रहा'));
 
 const upd = composeUpdate(cases[0]);
 assert.ok(upd.lines[0].includes('4 दिसंबर'), 'dates are spoken with month names');
-assert.ok(ruleAnswer(cases[0], 'outcome').includes('15100'), 'never predicts outcomes');
+assert.ok(ruleAnswer(cases[0], 'outcome').hi.includes('15100'), 'never predicts outcomes');
+assert.ok(upd.linesEn[0].includes('4 December'), 'English reading text is provided');
 
 console.log('All Peshi smoke tests passed.');

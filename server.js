@@ -17,10 +17,17 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 
 const HELPLINE = 'राष्ट्रीय कानूनी सहायता हेल्पलाइन 15100';
 
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function spokenDate(iso) {
   const d = new Date(iso + 'T00:00:00');
   return `${d.getDate()} ${nlu.MONTH_NAMES_HI[d.getMonth()]}`;
 }
+function dateEn(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  return `${d.getDate()} ${MONTHS_EN[d.getMonth()]}`;
+}
+// Every message has a Hindi version (spoken) and an English version (shown when the reader picks English).
+const pair = (hi, en) => ({ hi, en });
 
 // ---------- Matching ----------
 function matchCases(f) {
@@ -43,7 +50,8 @@ function matchCases(f) {
   return {
     status: 'one',
     caseId: c.id,
-    readback: `${c.prisonerName.hi}, पिता ${c.fatherName.hi}, ${c.policeStation.hi} थाना, ${c.jail.hi}।`
+    readback: `${c.prisonerName.hi}, पिता ${c.fatherName.hi}, ${c.policeStation.hi} थाना, ${c.jail.hi}।`,
+    readbackEn: `${c.prisonerName.en}, son of ${c.fatherName.en}, ${c.policeStation.en} police station, ${c.jail.en}.`
   };
 }
 
@@ -56,38 +64,51 @@ function composeUpdate(c) {
   ];
   if (c.familyMustAttend) lines.push('इस तारीख पर घर से किसी का कोर्ट आना ज़रूरी है।');
   lines.push(`यह जानकारी ${spokenDate(c.lastUpdatedAt)} तक की है।`);
+  const linesEn = [`The next hearing is on ${dateEn(c.nextHearingDate)}.`, c.lastHearingSummaryEn, c.nextActionEn];
+  if (c.familyMustAttend) linesEn.push('Someone from the family must attend court on this date.');
+  linesEn.push(`This information is as of ${dateEn(c.lastUpdatedAt)}.`);
   return {
-    lines,
+    lines, linesEn,
     card: {
       prisoner: c.prisonerName.hi, father: c.fatherName.hi, station: c.policeStation.hi,
       jail: c.jail.hi, court: c.court, nextDate: spokenDate(c.nextHearingDate),
       bail: { granted: 'ज़मानत मिल गई', pending: 'ज़मानत पर फ़ैसला बाकी', rejected: 'ज़मानत नहीं मिली' }[c.bailStatus],
-      surety: c.suretyWords, mustAttend: c.familyMustAttend, updated: spokenDate(c.lastUpdatedAt)
+      surety: c.suretyWords, mustAttend: c.familyMustAttend, updated: spokenDate(c.lastUpdatedAt),
+      en: {
+        prisoner: c.prisonerName.en, father: c.fatherName.en, court: c.courtEn, nextDate: dateEn(c.nextHearingDate),
+        bail: { granted: 'Bail granted', pending: 'Bail decision pending', rejected: 'Bail refused' }[c.bailStatus],
+        surety: c.suretyEn, updated: dateEn(c.lastUpdatedAt)
+      }
     }
   };
 }
 
 // ---------- Answers to questions (rules first, Claude only if a key is set) ----------
 function ruleAnswer(c, intent) {
+  const d = spokenDate(c.nextHearingDate), de = dateEn(c.nextHearingDate);
   switch (intent) {
     case 'nextdate':
-      return `अगली तारीख ${spokenDate(c.nextHearingDate)} को है।` + (c.familyMustAttend ? ' उस दिन घर से किसी का आना ज़रूरी है।' : ' उस दिन परिवार का आना ज़रूरी नहीं है।');
+      return c.familyMustAttend
+        ? pair(`अगली तारीख ${d} को है। उस दिन घर से किसी का आना ज़रूरी है।`, `The next hearing is on ${de}. Someone from the family must attend.`)
+        : pair(`अगली तारीख ${d} को है। उस दिन परिवार का आना ज़रूरी नहीं है।`, `The next hearing is on ${de}. The family does not need to attend.`);
     case 'bail':
-      if (c.bailStatus === 'granted') return `ज़मानत मिल चुकी है। रिहाई के लिए ${c.suretyWords} की श्योरिटी देनी होगी।`;
-      if (c.bailStatus === 'rejected') return 'इस कोर्ट ने ज़मानत नहीं दी है। ऊपर की अदालत में अर्ज़ी दी जा सकती है, मदद के लिए 15100 पर कॉल करें।';
-      return 'ज़मानत पर अभी फ़ैसला नहीं हुआ है। अगली तारीख पर सुनवाई हो सकती है।';
+      if (c.bailStatus === 'granted') return pair(`ज़मानत मिल चुकी है। रिहाई के लिए ${c.suretyWords} की श्योरिटी देनी होगी।`, `Bail has been granted. For release, someone must stand surety for ${c.suretyEn}.`);
+      if (c.bailStatus === 'rejected') return pair('इस कोर्ट ने ज़मानत नहीं दी है। ऊपर की अदालत में अर्ज़ी दी जा सकती है, मदद के लिए 15100 पर कॉल करें।', 'This court has refused bail. You can apply to a higher court; call 15100 for help.');
+      return pair('ज़मानत पर अभी फ़ैसला नहीं हुआ है। अगली तारीख पर सुनवाई हो सकती है।', 'There is no decision on bail yet. It may be heard on the next date.');
     case 'surety':
-      return 'श्योरिटी का मतलब है कि कोई व्यक्ति कोर्ट को भरोसा देता है कि आरोपी हर तारीख पर आएगा। अगर वह नहीं आया, तो उस व्यक्ति को तय रकम भरनी पड़ सकती है।';
+      return pair('श्योरिटी का मतलब है कि कोई व्यक्ति कोर्ट को भरोसा देता है कि आरोपी हर तारीख पर आएगा। अगर वह नहीं आया, तो उस व्यक्ति को तय रकम भरनी पड़ सकती है।',
+        'Surety means a person assures the court that the accused will attend every hearing. If he does not, that person may have to pay the set amount.');
     case 'chargesheet':
-      return 'चार्ज शीट मतलब पुलिस ने अपनी जांच की रिपोर्ट कोर्ट को दे दी है। इसके बाद कोर्ट तय करता है कि मुकदमा कैसे आगे चलेगा।';
+      return pair('चार्ज शीट मतलब पुलिस ने अपनी जांच की रिपोर्ट कोर्ट को दे दी है। इसके बाद कोर्ट तय करता है कि मुकदमा कैसे आगे चलेगा।',
+        'A charge sheet means the police have given the court their investigation report. The court then decides how the trial will proceed.');
     case 'adjourn':
-      return 'तारीख आगे बढ़ने का मतलब है कि उस दिन सुनवाई नहीं हुई और कोर्ट ने नई तारीख दे दी।';
+      return pair('तारीख आगे बढ़ने का मतलब है कि उस दिन सुनवाई नहीं हुई और कोर्ट ने नई तारीख दे दी।', 'An adjournment means there was no hearing that day and the court gave a new date.');
     case 'todo':
-      return c.nextAction;
+      return pair(c.nextAction, c.nextActionEn);
     case 'help':
-      return `मुफ़्त वकील और कानूनी मदद के लिए ${HELPLINE} पर कॉल करें।`;
+      return pair(`मुफ़्त वकील और कानूनी मदद के लिए ${HELPLINE} पर कॉल करें।`, 'For a free lawyer and legal help, call the national legal aid helpline, 15100.');
     case 'outcome':
-      return 'यह जज तय करेंगे, मैं इसका अंदाज़ा नहीं लगा सकती। वकील से बात करने के लिए 15100 पर कॉल करें।';
+      return pair('यह जज तय करेंगे, मैं इसका अंदाज़ा नहीं लगा सकती। वकील से बात करने के लिए 15100 पर कॉल करें।', 'The judge will decide that; I cannot predict it. To speak to a lawyer, call 15100.');
     default:
       return null;
   }
@@ -178,17 +199,18 @@ const routes = {
 
   'POST /api/ask': async (b) => {
     const c = CASES.find(x => x.id === b.caseId);
-    if (!c) return { answer: 'पहले केस ढूंढ़ना होगा। नाम, पिता का नाम और थाना बताइए।' };
+    if (!c) return { answer: 'पहले केस ढूंढ़ना होगा। नाम, पिता का नाम और थाना बताइए।', answerEn: 'First we need to find the case. Tell me the name, father\'s name and police station.' };
     const question = String(b.text || '').slice(0, 500);
     const it = nlu.intent(question);
     const rule = ruleAnswer(c, it);
-    if (rule) return { answer: rule, intent: it, source: 'rules' };
+    if (rule) return { answer: rule.hi, answerEn: rule.en, intent: it, source: 'rules' };
     if (AI_ON) {
       try { return { answer: await claudeAnswer(c, question), source: 'ai' }; }
       catch (e) { console.error(e.message); }
     }
     return {
       answer: 'यह मैं अभी नहीं बता सकती। आप अगली तारीख, ज़मानत, श्योरिटी या चार्ज शीट के बारे में पूछ सकती हैं। कानूनी मदद के लिए 15100 पर कॉल करें।',
+      answerEn: 'I can\'t answer that yet. You can ask about the next date, bail, surety or the charge sheet. For legal help, call 15100.',
       source: 'fallback'
     };
   }

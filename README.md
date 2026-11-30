@@ -20,6 +20,7 @@ Open **http://localhost:3000** in **Google Chrome**, allow the microphone, and p
 
 - No API keys and no `.env` file are needed. The full voice flow runs on the browser's built-in Hindi speech recognition and speech synthesis plus Peshi's own rules.
 - Speech recognition only works on `localhost` or `https` (a browser rule). On Firefox or Safari, use the "लिखकर बताइए" box or the sample phrases instead.
+- Peshi always listens and speaks in Hindi. The **हिन्दी / English** switch in the header changes only the reading language on screen: in English mode every line Peshi says is shown in English with the spoken Hindi underneath, and the case details are shown in English.
 - Peshi picks the best Hindi voice on the device (Google हिन्दी in Chrome first). The voice in use is shown at the bottom of the page; tap it to switch to another Hindi voice.
 - Without Docker: `node server.js` (Node 18+). No `npm install` is needed; there are no dependencies.
 - Tests: `node test/smoke.js`

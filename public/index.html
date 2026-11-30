@@ -10,67 +10,102 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230B3B3C'/><rect width='4' height='32' fill='%23A3201C'/><text x='16' y='21' font-size='18' text-anchor='middle' fill='white' font-family='serif'>प</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B3B3C'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='sans-serif'>प</text></svg>">
 </head>
 <body>
   <header class="masthead">
-    <div class="masthead-top">
-      <p id="dateline" class="dateline"></p>
-      <p class="edition">लखनऊ · पटना</p>
+    <div class="wrap">
+      <div class="masthead-top">
+        <p id="dateline" class="dateline"></p>
+        <div class="langswitch" role="group" aria-label="Reading language">
+          <button type="button" data-lang="hi" aria-pressed="true">हिन्दी</button>
+          <button type="button" data-lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+      <div class="brand">
+        <h1 class="wordmark">पेशी</h1>
+        <p class="tagline" data-ui="tagline">अदालत की ख़बर, आपकी बोली में</p>
+      </div>
     </div>
-    <h1 class="wordmark">पेशी</h1>
-    <p class="tagline">अदालत की ख़बर, आपकी बोली में</p>
   </header>
 
-  <main>
-    <article class="lead" aria-live="polite">
-      <p class="kicker">पेशी कहती है</p>
-      <p id="spoken" class="spoken">नीचे “बोलिए” दबाइए और अपनी बात कहिए। जिनका केस है, उनका नाम, पिता का नाम और थाना बताइए।</p>
-      <blockquote id="heard" class="heard" hidden></blockquote>
-      <div id="chips" class="chips" hidden></div>
-    </article>
+  <main class="wrap layout">
+    <section class="convo">
+      <ol class="steps" aria-label="Progress">
+        <li><span class="dot">1</span><span data-ui="step0">बताइए</span></li>
+        <li><span class="dot">2</span><span data-ui="step1">पक्का कीजिए</span></li>
+        <li><span class="dot">3</span><span data-ui="step2">सुनिए</span></li>
+        <li><span class="dot">4</span><span data-ui="step3">पूछिए</span></li>
+      </ol>
 
-    <section id="caseCard" class="docket" hidden>
-      <h2>केस का हाल</h2>
-      <div class="next">
-        <span>अगली तारीख</span>
-        <strong id="cDate"></strong>
-      </div>
-      <dl>
-        <div><dt>नाम</dt><dd id="cName"></dd></div>
-        <div><dt>अदालत</dt><dd id="cCourt"></dd></div>
-        <div><dt>ज़मानत</dt><dd id="cBail"></dd></div>
-        <div id="cSuretyRow"><dt>श्योरिटी</dt><dd id="cSurety"></dd></div>
-        <div><dt>परिवार का आना</dt><dd id="cAttend"></dd></div>
-      </dl>
-      <p class="updated" id="cUpdated"></p>
+      <article class="lead" aria-live="polite">
+        <p class="kicker" data-ui="kicker">पेशी कहती है</p>
+        <p id="spoken" class="spoken"></p>
+        <p id="spokenAltWrap" class="spoken-alt" hidden><span data-ui="spokenHi"></span> <span id="spokenAlt" lang="hi"></span></p>
+        <p id="heard" class="heard" hidden></p>
+        <div id="chips" class="chips" hidden></div>
+      </article>
     </section>
+
+    <aside class="side">
+      <section id="caseEmpty" class="docket is-empty">
+        <h2 data-ui="caseTitle">केस का हाल</h2>
+        <p class="empty-note" data-ui="caseEmpty"></p>
+        <dl aria-hidden="true">
+          <div><dt data-ui="nextLabel">अगली तारीख</dt><dd>—</dd></div>
+          <div><dt data-ui="bail">ज़मानत</dt><dd>—</dd></div>
+          <div><dt data-ui="attend">परिवार का आना</dt><dd>—</dd></div>
+        </dl>
+      </section>
+
+      <section id="caseCard" class="docket" hidden>
+        <h2 data-ui="caseTitle">केस का हाल</h2>
+        <div class="next">
+          <span data-ui="nextLabel">अगली तारीख</span>
+          <strong id="cDate"></strong>
+        </div>
+        <dl>
+          <div><dt data-ui="name">नाम</dt><dd id="cName"></dd></div>
+          <div><dt data-ui="court">अदालत</dt><dd id="cCourt"></dd></div>
+          <div><dt data-ui="bail">ज़मानत</dt><dd id="cBail"></dd></div>
+          <div id="cSuretyRow"><dt data-ui="surety">श्योरिटी</dt><dd id="cSurety"></dd></div>
+          <div><dt data-ui="attend">परिवार का आना</dt><dd id="cAttend"></dd></div>
+        </dl>
+        <p class="updated" id="cUpdated"></p>
+      </section>
+    </aside>
 
     <section class="aside">
       <details class="help">
-        <summary>क्या बोलें? <span lang="en">Sample phrases for testers</span></summary>
+        <summary><span data-ui="samples">क्या बोलें?</span> <small data-ui="samplesSub" lang="en">Sample phrases for testers</small></summary>
         <ul id="samples"></ul>
-        <p class="note" lang="en">Use Chrome or Edge on localhost or https. Speech is recognised in Hindi (hi-IN); Awadhi and Bhojpuri words are normalised by Peshi’s own rules.</p>
+        <p class="note" lang="en">Peshi listens and speaks in Hindi. Use Chrome on localhost or https. Awadhi and Bhojpuri words are understood through Peshi’s own rules.</p>
       </details>
       <details class="type">
-        <summary>बोल नहीं पा रहे? लिखकर बताइए</summary>
+        <summary><span data-ui="type">बोल नहीं पा रहे? लिखकर बताइए</span></summary>
         <form id="typeForm" autocomplete="off">
-          <input id="typeInput" type="text" placeholder="जैसे: मेरा बेटा राजू, रमेश का लड़का" aria-label="Type instead of speaking">
-          <button type="submit">भेजें</button>
+          <input id="typeInput" type="text" lang="hi" aria-label="Type instead of speaking">
+          <button type="submit" data-ui="send">भेजें</button>
         </form>
       </details>
-      <p class="colophon"><span>मुफ़्त कानूनी मदद: 15100</span> <span id="aiStatus" lang="en"></span> <button id="voiceStatus" class="voicebtn" type="button" lang="en"></button></p>
+      <p class="colophon">
+        <span data-ui="helpline">मुफ़्त कानूनी मदद: 15100</span>
+        <span id="aiStatus" lang="en"></span>
+        <button id="voiceStatus" class="voicebtn" type="button" lang="en"></button>
+      </p>
     </section>
   </main>
 
   <footer class="dock">
-    <button id="resetBtn" class="textbtn" type="button">नया केस</button>
-    <button id="micBtn" class="speak" type="button" aria-label="बोलने के लिए दबाइए">
-      <span class="levels" aria-hidden="true"><i></i><i></i><i></i></span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
-      <span id="micState">बोलिए</span>
-    </button>
-    <button id="callBtn" class="textbtn" type="button">सुनवाई का कॉल</button>
+    <div class="wrap dock-inner">
+      <button id="resetBtn" class="textbtn" type="button" data-ui="newCase">नया केस</button>
+      <button id="micBtn" class="speak" type="button" aria-label="Speak / बोलिए">
+        <span class="levels" aria-hidden="true"><i></i><i></i><i></i></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 1 0 0 2h7a1 1 0 1 0 0-2H13v-2.59a6 6 0 0 0 5-5.91Z"/></svg>
+        <span id="micState">बोलिए</span>
+      </button>
+      <button id="callBtn" class="textbtn" type="button" data-ui="call">सुनवाई का कॉल</button>
+    </div>
   </footer>
 
   <script src="/app.js"></script>
