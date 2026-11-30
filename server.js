@@ -243,4 +243,24 @@ if (require.main === module) {
   });
 }
 
-module.exports = { matchCases, composeUpdate, ruleAnswer, server };
+// Vercel runs each file in api/ as a separate function and serves public/ as static files.
+// This adapter lets those functions reuse the same routes as the Docker server.
+async function vercelHandler(req, res) {
+  const key = `${req.method} ${(req.url || '').split('?')[0].replace(/\/$/, '')}`;
+  if (!routes[key]) return send(res, 404, { error: 'not found' });
+  try {
+    let body = {};
+    if (req.method === 'POST') {
+      const pre = req.body;                     // Vercel usually parses JSON bodies already
+      if (pre && typeof pre === 'object' && !Buffer.isBuffer(pre)) body = pre;
+      else if (typeof pre === 'string' || Buffer.isBuffer(pre)) { try { body = JSON.parse(String(pre)); } catch { body = {}; } }
+      else body = await readBody(req);
+    }
+    return send(res, 200, await routes[key](body));
+  } catch (e) {
+    console.error(e);
+    return send(res, 500, { error: 'Something went wrong on the server. Try again.' });
+  }
+}
+
+module.exports = { matchCases, composeUpdate, ruleAnswer, server, vercelHandler };

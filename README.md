@@ -25,6 +25,10 @@ Open **http://localhost:3000** in **Google Chrome**, allow the microphone, and p
 - Without Docker: `node server.js` (Node 18+). No `npm install` is needed; there are no dependencies.
 - Tests: `node test/smoke.js`
 
+## Live deployment (Vercel)
+
+The same app also runs on Vercel: `public/` is served as static files and each file in `api/` is a serverless function that reuses the routes in `server.js` (see `vercel.json`). Import the GitHub repo in Vercel with the framework preset **Other** and deploy; no build step or keys are needed. Vercel serves over https, so the microphone works.
+
 ## Try this voice flow
 
 | Say | What Peshi does |

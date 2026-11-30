@@ -183,7 +183,7 @@
     voice = hindiVoices[(hindiVoices.indexOf(voice) + 1) % hindiVoices.length];
     try { localStorage.setItem('peshiVoice', voice.name); } catch { /* ignore */ }
     showVoice(true);
-    say(SAY.voiceTest);
+    say(SAY.voiceTest).catch(quiet);
   }
   if ('speechSynthesis' in window) {
     pickVoice();
@@ -212,6 +212,9 @@
       .filter(Boolean);
   }
 
+  class Superseded extends Error {}
+  const quiet = (e) => { if (!(e instanceof Superseded)) console.error(e); };
+
   async function say(msg, en) {
     const pairMsg = Array.isArray(msg) ? msg : [msg, en || null];
     const text = pairMsg[0];
@@ -221,22 +224,24 @@
     if (!('speechSynthesis' in window)) return;
     await voicesReady();
     if (!voice) pickVoice();
-    // Calling cancel() right before speak() makes Chrome drop the new speech, so only cancel when busy, then pause briefly.
+    // Claim the turn first: the reply being spoken stops at once and its chain ends.
+    const myTurn = ++sayTurn;
+    // Chrome drops speech queued right after cancel(), so wait a moment after cancelling.
     if (speechSynthesis.speaking || speechSynthesis.pending) {
       ownCancel = true;
       speechSynthesis.cancel();
-      await new Promise(r => setTimeout(r, 120));
+      await new Promise(r => setTimeout(r, 250));
     }
+    if (myTurn !== sayTurn) throw new Superseded();   // an even newer reply arrived while waiting
     ownCancel = false;
-    const myTurn = ++sayTurn;
     S.speaking = true;
     speechSynthesis.resume();  // Chrome can get stuck in a paused state
     const parts = speakable(text);
     setMic('speaking');
-    await new Promise((resolve) => {
+    await new Promise((resolve, reject) => {
       let i = 0;
       const next = () => {
-        if (myTurn !== sayTurn) return resolve();          // a newer reply took over
+        if (myTurn !== sayTurn) return reject(new Superseded());   // a newer reply took over
         if (i >= parts.length) { live.length = 0; S.speaking = false; setMic('idle'); return resolve(); }
         const part = parts[i++];
         speakPart(part, 0);
@@ -303,7 +308,8 @@
       }
       if (interim) { heardSomething = true; S.lastHeard = interim; clearTimeout(S.timer); showHeard(interim + '…'); }
     };
-    rec.onerror = async (e) => {
+    rec.onerror = (e) => recError(e).catch(quiet);
+    const recError = async (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { S.listening = false; await say(SAY.noMic); document.querySelector('details.type').open = true; }
       else if (e.error === 'audio-capture') { S.listening = false; await say(SAY.noMicFound); document.querySelector('details.type').open = true; }
       else if (e.error === 'network') { S.listening = false; await say(SAY.noService); document.querySelector('details.type').open = true; }
@@ -312,7 +318,7 @@
       const wasListening = S.listening;
       S.listening = false; S.rec = null; clearTimeout(S.timer);
       if (!wasListening || gotFinal) return;
-      if (heardSomething) handle(S.lastHeard, 0.5); else onSilence();
+      if (heardSomething) handle(S.lastHeard, 0.5); else onSilence().catch(quiet);
     };
 
     S.timer = setTimeout(() => { try { rec.stop(); } catch { /* ignore */ } }, SILENCE_MS);
@@ -360,8 +366,10 @@
   // ---------- main dispatcher ----------
   // Errors (server down, network blip) must never leave the family in silence.
   async function handle(text, confidence = 1) {
+    S.skipSay = false;               // a deliberate input always gets a spoken reply
     try { return await handleTurn(text, confidence); }
     catch (err) {
+      if (err instanceof Superseded) return;   // a newer input took over; stay quiet
       console.error(err);
       await say(SAY.oops);
       return listen();
@@ -377,6 +385,7 @@
   }
 
   async function handleTurn(text, confidence = 1) {
+    const flow = S.flow = (S.flow || 0) + 1;
     text = String(text || '').trim();
     if (!S.active) { S.active = true; if (S.phase === 'idle') { S.phase = 'collect'; S.asking = 'prisoner'; } }
     if (!text) return onSilence();
@@ -384,10 +393,11 @@
     // Chrome reports 0 when it has no score. A very low score is always treated as unclear.
     // Between that and 0.6 Peshi still never guesses: it accepts the words only if they are an
     // exact expected answer (a known name or month, a yes/no), and the read-back confirms the case.
-    if (confidence > 0 && confidence < HARD_FLOOR) return onLowConfidence(text);
+    if (confidence > 0 && confidence < HARD_FLOOR) return onLowConfidence(text);   // errors handled by handle()
 
     const suggestFor = S.phase === 'collect' && ['prisoner', 'father', 'station'].includes(S.asking) ? S.asking : null;
     const u = await api('/api/understand', { text, suggestFor });
+    if (flow !== S.flow) throw new Superseded();    // the user already moved on
     if (confidence > 0 && confidence < CONFIDENCE_FLOOR && !understood(u)) return onLowConfidence(text);
     S.lowConf = 0; S.grace = false; hideChips();
 
@@ -603,8 +613,7 @@
 
   async function start() {
     S.active = true; S.phase = 'collect'; S.asking = 'prisoner'; setStep(0);
-    await say(SAY.greet);
-    listen();
+    try { await say(SAY.greet); listen(); } catch (e) { quiet(e); }
   }
 
   // ---------- wiring ----------
@@ -626,7 +635,8 @@
   $('resetBtn').addEventListener('click', () => resetState(false));
   $('voiceStatus').addEventListener('click', nextVoice);
   $('callBtn').addEventListener('click', () => simulateCall().catch(async (err) => {
-    console.error(err); await say(SAY.callFailed);
+    if (err instanceof Superseded) return;
+    console.error(err); await say(SAY.callFailed).catch(quiet);
   }));
   $('typeForm').addEventListener('submit', (e) => {
     e.preventDefault();
