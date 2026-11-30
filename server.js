@@ -9,12 +9,13 @@ const PORT = Number(process.env.PORT) || 3000;
 const API_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const AI_ON = API_KEY.length > 0 && !API_KEY.startsWith('your-');
-
 const CASES = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'cases.json'), 'utf8'));
 const GAZ = new nlu.Gazetteer(CASES);
 const PUBLIC = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 
+// 15100 is NALSA's toll-free national legal aid helpline: free legal advice from panel lawyers,
+// help getting a legal aid lawyer through the District Legal Services Authority, and legal aid application status.
 const HELPLINE = 'राष्ट्रीय कानूनी सहायता हेल्पलाइन 15100';
 
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -93,7 +94,7 @@ function ruleAnswer(c, intent) {
         : pair(`अगली तारीख ${d} को है। उस दिन परिवार का आना ज़रूरी नहीं है।`, `The next hearing is on ${de}. The family does not need to attend.`);
     case 'bail':
       if (c.bailStatus === 'granted') return pair(`ज़मानत मिल चुकी है। रिहाई के लिए ${c.suretyWords} की श्योरिटी देनी होगी।`, `Bail has been granted. For release, someone must stand surety for ${c.suretyEn}.`);
-      if (c.bailStatus === 'rejected') return pair('इस कोर्ट ने ज़मानत नहीं दी है। ऊपर की अदालत में अर्ज़ी दी जा सकती है, मदद के लिए 15100 पर कॉल करें।', 'This court has refused bail. You can apply to a higher court; call 15100 for help.');
+      if (c.bailStatus === 'rejected') return pair('इस कोर्ट ने ज़मानत नहीं दी है। ऊपर की अदालत में अर्ज़ी दी जा सकती है। इसके लिए मुफ़्त कानूनी सहायता हेल्पलाइन 15100 पर कॉल करें।', 'This court has refused bail. You can apply to a higher court; call the free legal aid helpline, 15100, for help.');
       return pair('ज़मानत पर अभी फ़ैसला नहीं हुआ है। अगली तारीख पर सुनवाई हो सकती है।', 'There is no decision on bail yet. It may be heard on the next date.');
     case 'surety':
       return pair('श्योरिटी का मतलब है कि कोई व्यक्ति कोर्ट को भरोसा देता है कि आरोपी हर तारीख पर आएगा। अगर वह नहीं आया, तो उस व्यक्ति को तय रकम भरनी पड़ सकती है।',
@@ -106,9 +107,10 @@ function ruleAnswer(c, intent) {
     case 'todo':
       return pair(c.nextAction, c.nextActionEn);
     case 'help':
-      return pair(`मुफ़्त वकील और कानूनी मदद के लिए ${HELPLINE} पर कॉल करें।`, 'For a free lawyer and legal help, call the national legal aid helpline, 15100.');
+      return pair('15100 राष्ट्रीय विधिक सेवा प्राधिकरण, यानी नालसा की मुफ़्त कानूनी सहायता हेल्पलाइन है। वहाँ मुफ़्त कानूनी सलाह मिलती है, और ज़िला विधिक सेवा प्राधिकरण से मुफ़्त सरकारी वकील दिलाने में मदद मिलती है।',
+        '15100 is the free legal aid helpline of the National Legal Services Authority (NALSA). It gives free legal advice and helps you get a free legal aid lawyer through the District Legal Services Authority.');
     case 'outcome':
-      return pair('यह जज तय करेंगे, मैं इसका अंदाज़ा नहीं लगा सकती। वकील से बात करने के लिए 15100 पर कॉल करें।', 'The judge will decide that; I cannot predict it. To speak to a lawyer, call 15100.');
+      return pair('यह जज तय करेंगे, मैं इसका अंदाज़ा नहीं लगा सकती। मुफ़्त कानूनी सलाह के लिए कानूनी सहायता हेल्पलाइन 15100 पर कॉल करें।', 'The judge will decide that; I cannot predict it. For free legal advice, call the legal aid helpline, 15100.');
     default:
       return null;
   }
@@ -118,8 +120,8 @@ async function claudeAnswer(c, question) {
   const system = [
     'You are Peshi, a calm voice assistant for families of undertrial prisoners in India.',
     'Answer ONLY from the case record given. Reply in simple spoken Hindi in Devanagari, at most two short sentences.',
-    'Explain legal terms as everyday actions. Never predict outcomes or give legal advice; for that, say to call 15100.',
-    'If the record does not contain the answer, say you do not know and suggest calling 15100.'
+    'Explain legal terms as everyday actions. Never predict outcomes or give legal advice; for advice, point to NALSA\'s free legal aid helpline 15100, which gives free legal advice and helps get a legal aid lawyer through the District Legal Services Authority.',
+    'If the record does not contain the answer, say you do not know and suggest calling the legal aid helpline 15100.'
   ].join(' ');
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -141,11 +143,11 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readBody(req) {
+function readBody(req, limit = 1e5) {
   return new Promise((resolve) => {
     let raw = '';
     let tooBig = false;
-    req.on('data', ch => { if (tooBig) return; raw += ch; if (raw.length > 1e5) { tooBig = true; raw = ''; } });
+    req.on('data', ch => { if (tooBig) return; raw += ch; if (raw.length > limit) { tooBig = true; raw = ''; } });
     req.on('error', () => resolve({}));
     req.on('end', () => { if (tooBig) return resolve({}); try { resolve(JSON.parse(raw || '{}')); } catch { resolve({}); } });
   });
@@ -209,8 +211,8 @@ const routes = {
       catch (e) { console.error(e.message); }
     }
     return {
-      answer: 'यह मैं अभी नहीं बता सकती। आप अगली तारीख, ज़मानत, श्योरिटी या चार्ज शीट के बारे में पूछ सकती हैं। कानूनी मदद के लिए 15100 पर कॉल करें।',
-      answerEn: 'I can\'t answer that yet. You can ask about the next date, bail, surety or the charge sheet. For legal help, call 15100.',
+      answer: 'यह मैं अभी नहीं बता सकती। आप अगली तारीख, ज़मानत, श्योरिटी या चार्ज शीट के बारे में पूछ सकती हैं। कानूनी सलाह के लिए कानूनी सहायता हेल्पलाइन 15100 पर कॉल करें।',
+      answerEn: 'I can\'t answer that yet. You can ask about the next date, bail, surety or the charge sheet. For legal advice, call the legal aid helpline, 15100.',
       source: 'fallback'
     };
   }

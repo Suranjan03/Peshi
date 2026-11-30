@@ -54,6 +54,7 @@ Testers who don't speak Hindi can open "क्या बोलें?" on the ma
 - **Another person's case**: asking about a different name after a case is open ("मेरा बेटा सुनील") starts a new search instead of answering about the wrong case.
 - **Server or network errors**: Peshi says "कुछ गड़बड़ हो गई। कृपया दोबारा बोलिए।" and keeps listening instead of going silent. No microphone: it says so and opens the type-in box.
 - **Spoken output**: punctuation is never read aloud, and the helpline is read digit by digit.
+- **Legal aid**: 15100 is described accurately as NALSA's free legal aid helpline (free legal advice, and help getting a legal aid lawyer through the District Legal Services Authority). Peshi never presents itself as legal advice.
 - **Distress**: "कुछ समझ नहीं आ रहा" makes Peshi say "घबराइए मत, मैं धीरे-धीरे बताऊँगी" and slow its speech.
 - **Privacy**: case details are returned by the server only after the family confirms the case.
 
@@ -75,7 +76,7 @@ Listed in `.env.example`. All are optional.
 
 ## Dependencies and what happens if they fail
 
-- **Speech recognition**: the browser's Web Speech API (in Chrome this uses Google's speech service). If it is unavailable, Peshi says so and offers the type-in box. Production plan: a phone-call channel with an Indian-language speech model.
+- **Speech recognition**: the browser's Web Speech API, free, in Hindi (in Chrome this uses Google's speech service). If it is unavailable, Peshi says so and offers the type-in box.
 - **Speech synthesis**: the device's Hindi voice. If none is installed, the browser default voice is used and every line is also shown on screen.
 - **Claude** (optional): only for free-form questions. If the key is missing or the call fails, rules and the 15100 helpline answer instead.
 - **Case data**: mock JSON in this prototype; eCourts case-status data in production.

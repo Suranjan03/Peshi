@@ -103,11 +103,11 @@
     "suretyWords": null,
     "familyMustAttend": false,
     "lastHearingSummary": "पिछली तारीख पर ज़मानत की अर्ज़ी पर सुनवाई नहीं हो पाई और तारीख आगे बढ़ा दी गई।",
-    "nextAction": "अभी आपको कुछ जमा नहीं करना है। वकील से पूछिए कि ज़मानत की अर्ज़ी अगली तारीख पर लगी है या नहीं।",
+    "nextAction": "अभी आपको कुछ जमा नहीं करना है। अपने वकील से पूछिए कि ज़मानत की अर्ज़ी अगली तारीख पर लगी है या नहीं।",
     "lastUpdatedAt": "2026-11-27",
     "courtEn": "Chief Judicial Magistrate, Lucknow",
     "lastHearingSummaryEn": "At the last hearing, the bail application was not heard and the date was moved.",
-    "nextActionEn": "You do not need to deposit anything now. Ask the lawyer whether the bail application is listed for the next date.",
+    "nextActionEn": "You do not need to deposit anything now. Ask your lawyer whether the bail application is listed for the next date.",
     "suretyEn": null
   },
   {
@@ -158,11 +158,11 @@
     "suretyWords": null,
     "familyMustAttend": false,
     "lastHearingSummary": "पिछली तारीख पर पुलिस ने चार्ज शीट जमा कर दी, और कोर्ट ने ज़मानत नहीं दी।",
-    "nextAction": "ज़मानत के लिए ऊपर की अदालत में अर्ज़ी दी जा सकती है। मुफ़्त वकील के लिए पंद्रह एक सौ, यानी 15100 पर कॉल करें।",
+    "nextAction": "ज़मानत के लिए ऊपर की अदालत में अर्ज़ी दी जा सकती है। मुफ़्त सरकारी वकील के लिए ज़िला विधिक सेवा प्राधिकरण से बात करें, या कानूनी सहायता हेल्पलाइन 15100 पर कॉल करें।",
     "lastUpdatedAt": "2026-11-26",
     "courtEn": "Sessions Court, Patna",
     "lastHearingSummaryEn": "At the last hearing, the police filed the charge sheet and the court refused bail.",
-    "nextActionEn": "Bail can be sought in a higher court. For a free lawyer, call 15100.",
+    "nextActionEn": "Bail can be sought in a higher court. For a free legal aid lawyer, contact the District Legal Services Authority or call the legal aid helpline, 15100.",
     "suretyEn": null
   },
   {
