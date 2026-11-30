@@ -123,13 +123,17 @@ function send(res, code, obj) {
 function readBody(req) {
   return new Promise((resolve) => {
     let raw = '';
-    req.on('data', ch => { raw += ch; if (raw.length > 1e5) req.destroy(); });
-    req.on('end', () => { try { resolve(JSON.parse(raw || '{}')); } catch { resolve({}); } });
+    let tooBig = false;
+    req.on('data', ch => { if (tooBig) return; raw += ch; if (raw.length > 1e5) { tooBig = true; raw = ''; } });
+    req.on('error', () => resolve({}));
+    req.on('end', () => { if (tooBig) return resolve({}); try { resolve(JSON.parse(raw || '{}')); } catch { resolve({}); } });
   });
 }
 
 function serveStatic(req, res) {
-  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  let urlPath;
+  try { urlPath = decodeURIComponent(req.url.split('?')[0]); }
+  catch { return send(res, 400, { error: 'bad path' }); }   // malformed %-encoding must not crash the server
   const file = path.normalize(path.join(PUBLIC, urlPath === '/' ? 'index.html' : urlPath));
   if (!file.startsWith(PUBLIC)) return send(res, 403, { error: 'forbidden' });
   fs.readFile(file, (err, buf) => {
@@ -201,9 +205,14 @@ const server = http.createServer(async (req, res) => {
       return send(res, 500, { error: 'Something went wrong on the server. Try again.' });
     }
   }
-  if (req.method === 'GET') return serveStatic(req, res);
+  if (req.method === 'GET') {
+    try { return serveStatic(req, res); }
+    catch (e) { console.error(e); return send(res, 500, { error: 'Could not load the page.' }); }
+  }
   send(res, 404, { error: 'not found' });
 });
+
+process.on('unhandledRejection', (e) => console.error('Unhandled:', e));
 
 if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {

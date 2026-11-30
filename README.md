@@ -16,10 +16,11 @@ cd peshi
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, and press the red button.
+Open **http://localhost:3000** in **Google Chrome**, allow the microphone, and press **बोलिए**.
 
 - No API keys and no `.env` file are needed. The full voice flow runs on the browser's built-in Hindi speech recognition and speech synthesis plus Peshi's own rules.
 - Speech recognition only works on `localhost` or `https` (a browser rule). On Firefox or Safari, use the "लिखकर बताइए" box or the sample phrases instead.
+- Peshi picks the best Hindi voice on the device (Google हिन्दी in Chrome first). The voice in use is shown at the bottom of the page; tap it to switch to another Hindi voice.
 - Without Docker: `node server.js` (Node 18+). No `npm install` is needed; there are no dependencies.
 - Tests: `node test/smoke.js`
 
@@ -39,12 +40,15 @@ Testers who don't speak Hindi can open "क्या बोलें?" on the ma
 
 ## When things go wrong
 
-- **Noise or low confidence** (below 0.6): Peshi never guesses. It asks the user to bring the phone closer and repeat. After a second failure it shows two or three large buttons with the likely answers and reads them aloud.
+- **Noise or low confidence**: Peshi never guesses. Below 0.35 it always asks the user to bring the phone closer and repeat. Between 0.35 and 0.6 it accepts the words only if they are an exact expected answer (a known name or month, a yes or no), and the read-back still confirms the case. After a second failure it shows two or three large buttons with the likely answers and reads them aloud.
 - **Silence**: after 6 seconds it says "मैं सुन रही हूँ, बोलिए"; after three silences it stops listening and waits for the mic button.
 - **Dialect**: Awadhi and Bhojpuri words are normalised before matching (हमार → मेरा, लइका/बिटवा → बेटा, थन्ना → थाना, बेल → ज़मानत).
 - **Hinglish and spelling variants**: "bail mil gayi kya", "Rames", "Hajratganj" and Devanagari forms all match through fuzzy, script-aware comparison.
 - **Misheard names**: names are always read back. After two misses, the two closest known spellings are offered as tap buttons.
 - **Wrong case**: "नहीं, थाना गलत है" re-asks only the police station.
+- **Another person's case**: asking about a different name after a case is open ("मेरा बेटा सुनील") starts a new search instead of answering about the wrong case.
+- **Server or network errors**: Peshi says "कुछ गड़बड़ हो गई। कृपया दोबारा बोलिए।" and keeps listening instead of going silent. No microphone: it says so and opens the type-in box.
+- **Spoken output**: punctuation is never read aloud, and the helpline is read digit by digit.
 - **Distress**: "कुछ समझ नहीं आ रहा" makes Peshi say "घबराइए मत, मैं धीरे-धीरे बताऊँगी" and slow its speech.
 - **Privacy**: case details are returned by the server only after the family confirms the case.
 

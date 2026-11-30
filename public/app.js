@@ -4,6 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const CONFIDENCE_FLOOR = 0.6;
+  const HARD_FLOOR = 0.35;
   const SILENCE_MS = 6000;
 
   const SAY = {
@@ -51,6 +52,7 @@
   // ---------- helpers ----------
   async function api(path, body) {
     const res = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+    if (!res.ok) throw new Error(`Server error ${res.status} on ${path}`);
     return res.json();
   }
 
@@ -79,13 +81,37 @@
   // ---------- speaking ----------
   let voice = null, ownCancel = false, sayTurn = 0;
   const live = [];            // Chrome drops utterances that get garbage-collected mid-speech
+  // Best Hindi voices first. Google's Hindi voice in Chrome is the most reliable; some local
+  // voices (e.g. Lekha when not fully installed) skip Devanagari and read only the numbers.
+  const PREFERRED = [/google/i, /swara/i, /madhur/i, /kalpana/i, /hemant/i, /lekha/i];
+  let hindiVoices = [];
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
     const all = speechSynthesis.getVoices();
-    const hindi = all.filter(v => /^hi([-_]|$)/i.test(v.lang));
-    voice = hindi.find(v => /google|swara|kalpana|lekha|female/i.test(v.name)) || hindi[0] || null;
+    hindiVoices = all.filter(v => /^hi([-_]|$)/i.test(v.lang));
+    hindiVoices.sort((a, b) => rank(a) - rank(b));
+    let saved = null;
+    try { saved = localStorage.getItem('peshiVoice'); } catch { /* storage blocked */ }
+    voice = hindiVoices.find(v => v.name === saved) || hindiVoices[0] || null;
+    showVoice(all.length);
+  }
+  function rank(v) {
+    const i = PREFERRED.findIndex(re => re.test(v.name));
+    return i === -1 ? PREFERRED.length : i;
+  }
+  function showVoice(loaded) {
     const note = $('voiceStatus');
-    if (note && all.length) note.textContent = voice ? `Voice: ${voice.name}` : 'No Hindi voice found on this device';
+    if (!note || !loaded) return;
+    if (!voice) { note.textContent = 'No Hindi voice found on this device'; return; }
+    note.textContent = hindiVoices.length > 1 ? `Voice: ${voice.name} (change)` : `Voice: ${voice.name}`;
+  }
+  // Tap the voice name to try the next Hindi voice; the choice is remembered on this device.
+  function nextVoice() {
+    if (hindiVoices.length < 2) return;
+    voice = hindiVoices[(hindiVoices.indexOf(voice) + 1) % hindiVoices.length];
+    try { localStorage.setItem('peshiVoice', voice.name); } catch { /* ignore */ }
+    showVoice(true);
+    say('नमस्ते, मैं पेशी हूँ। क्या मेरी आवाज़ साफ़ सुनाई दे रही है?');
   }
   if ('speechSynthesis' in window) {
     pickVoice();
@@ -93,9 +119,11 @@
   }
 
   // Voices load late in Chrome; wait up to 1.5 s the first time.
+  let voicesWaited = false;
   function voicesReady() {
     return new Promise((resolve) => {
-      if (speechSynthesis.getVoices().length) return resolve();
+      if (voicesWaited || speechSynthesis.getVoices().length) return resolve();
+      voicesWaited = true;
       const t = setTimeout(resolve, 1500);
       speechSynthesis.addEventListener('voiceschanged', () => { clearTimeout(t); resolve(); }, { once: true });
     });
@@ -199,6 +227,7 @@
     };
     rec.onerror = async (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { S.listening = false; await say(SAY.noMic); document.querySelector('details.type').open = true; }
+      else if (e.error === 'audio-capture') { S.listening = false; await say('माइक नहीं मिला। माइक जोड़िए, या नीचे लिखकर बताइए।'); document.querySelector('details.type').open = true; }
       else if (e.error === 'network') { S.listening = false; await say(SAY.noService); document.querySelector('details.type').open = true; }
     };
     rec.onend = () => {
@@ -249,17 +278,38 @@
   }
 
   // ---------- main dispatcher ----------
+  // Errors (server down, network blip) must never leave the family in silence.
   async function handle(text, confidence = 1) {
+    try { return await handleTurn(text, confidence); }
+    catch (err) {
+      console.error(err);
+      await say('कुछ गड़बड़ हो गई। कृपया दोबारा बोलिए।');
+      return listen();
+    }
+  }
+
+  // Did this utterance give a usable answer for the current step?
+  function understood(u) {
+    if (['confirm', 'retry', 'call'].includes(S.phase)) return Boolean(u.yesNo);
+    if (S.phase === 'correct') return Boolean(u.fieldChoice);
+    if (S.phase === 'qa') return Boolean(u.intent);
+    return Object.keys(u.fields || {}).length > 0;
+  }
+
+  async function handleTurn(text, confidence = 1) {
     text = String(text || '').trim();
     if (!S.active) { S.active = true; if (S.phase === 'idle') { S.phase = 'collect'; S.asking = 'prisoner'; } }
     if (!text) return onSilence();
     S.silence = 0; S.lastHeard = text;
-    // Chrome reports 0 when it has no score; only a real low score counts as unclear.
-    if (confidence > 0 && confidence < CONFIDENCE_FLOOR) return onLowConfidence(text);
-    S.lowConf = 0; hideChips();
+    // Chrome reports 0 when it has no score. A very low score is always treated as unclear.
+    // Between that and 0.6 Peshi still never guesses: it accepts the words only if they are an
+    // exact expected answer (a known name or month, a yes/no), and the read-back confirms the case.
+    if (confidence > 0 && confidence < HARD_FLOOR) return onLowConfidence(text);
 
     const suggestFor = S.phase === 'collect' && ['prisoner', 'father', 'station'].includes(S.asking) ? S.asking : null;
     const u = await api('/api/understand', { text, suggestFor });
+    if (confidence > 0 && confidence < CONFIDENCE_FLOOR && !understood(u)) return onLowConfidence(text);
+    S.lowConf = 0; hideChips();
 
     if (u.distress) {
       S.rate = 0.8; await say(SAY.calm);
@@ -367,6 +417,14 @@
 
   async function onQuestion(u, text) {
     if (u.intent === 'repeat' && S.update) { await say(S.update.lines.join(' ')); return listen(); }
+    const other = u.fields && u.fields.prisoner && S.update && u.fields.prisoner !== S.update.card.prisoner;
+    if (!u.intent && other) {
+      const fields = u.fields;
+      resetState(true);
+      S.active = true; S.phase = 'collect'; S.fields = { ...fields };
+      await say('ठीक है, नया केस देखते हैं।');
+      return nextStep();
+    }
     const a = await api('/api/ask', { caseId: S.caseId, text });
     await say(a.answer);
     return listen();
@@ -455,7 +513,10 @@
     listen();
   });
   $('resetBtn').addEventListener('click', () => resetState(false));
-  $('callBtn').addEventListener('click', simulateCall);
+  $('voiceStatus').addEventListener('click', nextVoice);
+  $('callBtn').addEventListener('click', () => simulateCall().catch(async (err) => {
+    console.error(err); await say('कॉल नहीं हो पाया। दोबारा कोशिश कीजिए।');
+  }));
   $('typeForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const v = $('typeInput').value.trim();

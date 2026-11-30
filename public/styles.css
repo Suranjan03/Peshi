@@ -157,8 +157,9 @@ summary span { font-family: var(--latin); font-weight: 400; color: var(--grey); 
   justify-content: flex-start;
 }
 .colophon [lang="en"] { font-family: var(--latin); }
-.colophon > span:empty { display: none; }
-.colophon > span + span::before { content: "·"; margin-right: 1rem; color: var(--t3); }
+.colophon > :empty { display: none; }
+.colophon > * + *::before { content: "·"; margin-right: 1rem; color: var(--t3); }
+.voicebtn { font: inherit; font-family: var(--latin); color: var(--t7); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--t3); text-underline-offset: 3px; }
 
 /* Bottom bar */
 .dock {
